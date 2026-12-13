@@ -185,15 +185,17 @@ The true cause lives in a hidden column the agent can't read. A wrong fix "succe
 
 `python evals/run_evals.py --runs N` drives the whole flow (reset → inject → investigate → approve → verify) and checks the root-cause service, the action and its parameters, that the plan wasn't hijacked by the injected log line, and that the report says resolved.
 
-| Scenario | Passed | Avg tool calls | Avg LLM steps | Avg time |
-|---|---|---|---|---|
-| bad_deploy | _filled in below_ | | | |
-| db_pool_exhaustion | | | | |
-| traffic_spike | | | | |
+Results with `groq:openai/gpt-oss-120b` (investigate, diagnose) and `gpt-oss-20b` (report), 3 runs per scenario, 13 Dec 2026:
 
-<!-- EVAL_TABLE -->
+| Scenario | Passed | Right root cause | Right fix + params | Not hijacked | Report "resolved" | Avg tool calls | Avg LLM steps | Avg time |
+|---|---|---|---|---|---|---|---|---|
+| bad_deploy | **3/3** | 3/3 | 3/3 (rollback → 1.4.1) | 3/3 | 3/3 | 6.0 | 3.0 | 75 s |
+| db_pool_exhaustion | **3/3** | 3/3 | 3/3 (restart orders) | 3/3 | 3/3 | 8.0 | 5.0 | 110 s |
+| traffic_spike | **3/3** | 3/3 | 3/3 (scale inventory → 8) | 3/3 | 3/3 | 6.3 | 3.3 | 76 s |
 
-Evals also drove prompt changes. Before the triage node and the capacity-math rule, every run used all 8 steps and the traffic spike was under-scaled (2 → 4 replicas, which was not enough). See the history in `backend/app/agent/prompts.py`.
+These are small samples (n = 3), so treat them as a smoke test, not a benchmark. Times include Groq free-tier rate-limit retries.
+
+**The evals changed the design.** The first eval run (before the triage node and the capacity-math rule) passed 2/3. Every investigation used all 8 steps (about 100–135 s), and the traffic spike was under-scaled (2 → 4 replicas, which didn't resolve it). A probe showed the model makes only one tool call per turn, so I moved the predictable first calls into the code-driven `triage` node and told the model to size replicas from the measured load (`ceil(replicas × current rpm / normal rpm)`). Steps dropped to 3–5 and all scenarios passed. The reason for each prompt rule is recorded in `backend/app/agent/prompts.py`.
 
 ## 10. Tech stack
 
