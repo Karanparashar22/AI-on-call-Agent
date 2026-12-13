@@ -14,7 +14,7 @@ const STATUS: Record<HealthStatus, { color: string; icon: string; label: string 
 export function StatusBadge({ status }: { status: HealthStatus | "unknown" }) {
   const s = status === "unknown" ? { color: "#8a8a8a", icon: "?", label: "Unknown" } : STATUS[status];
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-200">
+    <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-neutral-200">
       <span style={{ color: s.color }} aria-hidden>{s.icon}</span>
       {s.label}
     </span>
@@ -67,15 +67,15 @@ function Sparkline({ points }: { points: ServiceInfo["history"] }) {
 export function ServiceCard({ svc }: { svc: ServiceInfo }) {
   const m = svc.live_metrics;
   return (
-    <div className="rounded-lg border border-neutral-800 bg-[#191919] p-4">
-      <div className="flex items-start justify-between">
+    <div className="@container rounded-lg border border-neutral-800 bg-[#191919] p-4">
+      <div className="flex items-start justify-between gap-2">
         <div>
           <h3 className="font-mono text-sm font-semibold text-neutral-100">{svc.name}</h3>
           <p className="text-xs text-neutral-400">{svc.description}</p>
         </div>
         <StatusBadge status={svc.status} />
       </div>
-      <dl className="mt-3 grid grid-cols-4 gap-2 text-xs">
+      <dl className="mt-3 grid grid-cols-2 gap-2 text-xs @[13rem]:grid-cols-4">
         <Metric label="errors" value={`${(m.error_rate * 100).toFixed(1)}%`} />
         <Metric label="p95" value={`${Math.round(m.p95_latency_ms)}ms`} />
         <Metric label="cpu" value={`${Math.round(m.cpu_pct)}%`} />
