@@ -41,3 +41,4 @@ venv/
 .DS_Store
 Thumbs.db
 *.log
+desktop.ini
