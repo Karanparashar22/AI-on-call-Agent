@@ -1,0 +1,43 @@
+# ---- secrets: never commit real environment files ----
+.env
+.env.*
+!.env.example
+
+# ---- private notes (kept local, not published) ----
+PREP_NOTES.md
+PROJECT_STATUS.md
+
+# ---- local data: SQLite databases (simulated world + agent checkpoints) ----
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# ---- generated eval output ----
+backend/evals/results/
+
+# ---- dependencies / builds / caches ----
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.tsbuildinfo
+.vercel/
+
+# ---- editor / OS / logs ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
