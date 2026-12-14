@@ -3,10 +3,6 @@
 .env.*
 !.env.example
 
-# ---- private notes (kept local, not published) ----
-PREP_NOTES.md
-PROJECT_STATUS.md
-
 # ---- local data: SQLite databases (simulated world + agent checkpoints) ----
 *.db
 *.db-journal
