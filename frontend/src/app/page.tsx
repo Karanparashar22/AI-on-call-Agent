@@ -25,16 +25,28 @@ export default function Home() {
   const inv = useInvestigation();
 
   const refresh = useCallback(async () => {
-    try {
-      // Two independent requests -> run them in parallel.
-      const [dash, inc] = await Promise.all([api.dashboard(), api.incidents()]);
-      setData(dash);
-      setIncidents(inc.incidents);
+    // Two independent requests, run in parallel. Each updates the screen as soon as it
+    // lands, so the service cards never wait for the incident list (or the other way round).
+    const dash = api.dashboard().then((d) => {
+      setData(d);
       setLoadError(null);
-    } catch (e) {
+    });
+    const inc = api.incidents().then((r) => setIncidents(r.incidents));
+    const [dashResult] = await Promise.allSettled([dash, inc]);
+    if (dashResult.status === "rejected") {
+      const e = dashResult.reason;
       setLoadError(e instanceof Error ? e.message : "Backend unreachable");
     }
   }, []);
+
+  // Free hosts put an idle backend to sleep; the first request then takes up to a minute.
+  // Say so after a few seconds instead of showing a silent skeleton.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (data) return;
+    const id = setTimeout(() => setSlow(true), 4000);
+    return () => clearTimeout(id);
+  }, [data]);
 
   useEffect(() => {
     // Load once immediately, then poll. The cleanup stops polling when the page unmounts.
@@ -76,7 +88,11 @@ export default function Home() {
         </p>
       </header>
 
-      {!data && !loadError && <p className="text-sm text-neutral-400">Loading services…</p>}
+      {!data && !loadError && slow && (
+        <p className="text-sm text-neutral-400" role="status">
+          Waking up the backend. On a free host the first load can take up to a minute…
+        </p>
+      )}
 
       {loadError && (
         <div className="rounded-md border border-neutral-700 bg-[#191919] px-4 py-3 text-sm text-neutral-200">
@@ -86,6 +102,8 @@ export default function Home() {
           <button onClick={refresh} className="ml-1 rounded bg-neutral-700 px-2 py-0.5 text-neutral-100">Retry now</button>
         </div>
       )}
+
+      {!data && !loadError && <DashboardSkeleton />}
 
       {data && (
         <div className="grid flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
@@ -109,5 +127,25 @@ export default function Home() {
         </div>
       )}
     </main>
+  );
+}
+
+/** Placeholder with the same shape as the real dashboard, shown until the first response. */
+function DashboardSkeleton() {
+  const block = "animate-pulse rounded-lg border border-neutral-800 bg-[#191919]";
+  return (
+    <div className="grid flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]" aria-busy="true" aria-label="Loading services">
+      <div className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2].map((i) => <div key={i} className={`${block} h-56`} />)}
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className={`${block} h-64`} />
+          <div className={`${block} h-64`} />
+        </div>
+        <div className={`${block} h-24`} />
+      </div>
+      <div className={`${block} min-h-[500px] lg:h-[calc(100vh-7rem)]`} />
+    </div>
   );
 }
